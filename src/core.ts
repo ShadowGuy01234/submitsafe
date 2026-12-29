@@ -27,7 +27,11 @@ export function unpack(raw: unknown) {
         .partial(),
     })
     .safeParse(raw)
-  return value.success && Date.now() - value.data.at < 86400000 ? value.data : undefined
+  return value.success &&
+    (value.data.pending || Object.values(value.data.data).some(Boolean)) &&
+    Date.now() - value.data.at < 86400000
+    ? value.data
+    : undefined
 }
 export const storage = (op: 'read' | 'save' | 'delete', v?: Draft) =>
   new Promise<Draft | undefined>((resolve, reject) => {
@@ -44,6 +48,10 @@ export const storage = (op: 'read' | 'save' | 'delete', v?: Draft) =>
           : op === 'delete'
             ? s.delete('current')
             : s.get('current')
+      if (op === 'read')
+        task.onsuccess = () => {
+          if (task.result && !unpack(task.result)) s.delete('current')
+        }
       tx.oncomplete = () => {
         db.close()
         resolve(op === 'read' ? unpack(task.result) : undefined)
