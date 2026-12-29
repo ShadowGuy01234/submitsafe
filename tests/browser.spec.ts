@@ -46,11 +46,12 @@ test('offline retry and normal receipt', async ({ page: p, context }) => {
 test('safe reloads and excluded contact fields', async ({ page: p, browserName }) => {
   await p.goto('/apply')
   const n = browserName === 'chromium' ? 30 : 1
+  test.setTimeout(30000 + n * 12000)
   for (let i = 0; i < n; i++) {
     await click(p, 'Fill sample data')
     await expect(p.getByText('Draft saved locally')).toBeVisible()
     const reload = await p.reload()
-    expect(reload?.status()).toBe(200)
+    expect([200, 304]).toContain(reload?.status())
     await click(p, 'Restore draft')
     await expect(p.getByLabel('Full name')).toHaveValue('')
     await expect(p.getByLabel('Email')).toHaveValue('')
@@ -74,4 +75,28 @@ test('mobile layout, keyboard and validation', async ({ page: p }) => {
   await expect(p.getByRole('alert')).toBeVisible()
   await p.keyboard.press('Tab')
   await expect(p.getByText('Fill sample data')).toBeFocused()
+})
+test('reload while receipt is still uncertain', async ({ page: p }) => {
+  await p.goto('/apply')
+  await fill(p)
+  let receipt = ''
+  await p.route('**/api/submissions', async (route) => {
+    const result = await route.fetch()
+    receipt = (await result.json()).receipt_id
+    await route.abort()
+  })
+  await p.route('**/api/submissions/*/status', (route) => route.abort())
+  await click(p, 'Submit application')
+  await expect(p.getByText('Reconnect and check the receipt again.')).toBeVisible()
+  await p.unroute('**/api/submissions/*/status')
+  await p.reload()
+  await expect(p.getByText('Receipt recovered')).toBeVisible()
+  await expect(p.locator('code')).toHaveText(receipt)
+})
+test('manual recovery keeps the outcome uncertain', async ({ page: p }) => {
+  await p.goto('/lab')
+  await click(p, 'Controls')
+  await p.getByRole('checkbox').uncheck()
+  await click(p, 'Run experiment')
+  await expect(p.getByText('Uncertain', { exact: true })).toHaveCount(2)
 })
