@@ -1,0 +1,77 @@
+import { test, expect, type Page } from '@playwright/test'
+const click = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).click()
+async function fill(p: Page) {
+  await click(p, 'Fill sample data')
+  for (let i = 0; i < 3; i++) await click(p, 'Continue')
+  await p.getByRole('checkbox').check()
+}
+test('lost reply, replay, diagnostics and export', async ({ page: p }) => {
+  await p.goto('/')
+  await click(p, 'Run experiment')
+  await expect(p.getByText('Recovered', { exact: true })).toBeVisible()
+  await expect(p.getByText('Duplicates', { exact: true })).toBeVisible()
+  await p.getByRole('link', { name: 'Diagnostics', exact: true }).click()
+  await expect(p.getByText('Original receipt found by key')).toBeVisible()
+  const download = p.waitForEvent('download')
+  await click(p, 'JSON')
+  expect((await download).suggestedFilename()).toMatch(/json$/)
+  await p.getByText('Replay', { exact: true }).click()
+  await expect(p.getByText('Recovered', { exact: true })).toBeVisible()
+})
+test('network response aborted after server commit', async ({ page: p }) => {
+  await p.goto('/apply')
+  await fill(p)
+  await p.route('**/api/submissions', async (route) => {
+    const r = await route.fetch()
+    expect(r.status()).toBe(201)
+    await route.abort()
+  })
+  await click(p, 'Submit application')
+  await expect(p.getByText('Receipt recovered', { exact: true })).toBeVisible()
+})
+test('offline retry and normal receipt', async ({ page: p, context }) => {
+  await p.goto('/apply')
+  await fill(p)
+  await context.setOffline(true)
+  await click(p, 'Submit application')
+  await expect(p.getByRole('alert')).toContainText('Offline')
+  await context.setOffline(false)
+  await click(p, 'Submit application')
+  await expect(p.getByText('Application received', { exact: true })).toBeVisible()
+  await p.reload()
+  await expect(p.getByText('Receipt recovered')).toBeVisible()
+  await click(p, 'New application')
+  await expect(p.getByText('Fill sample data')).toBeVisible()
+})
+test('safe reloads and excluded contact fields', async ({ page: p, browserName }) => {
+  await p.goto('/apply')
+  const n = browserName === 'chromium' ? 30 : 1
+  for (let i = 0; i < n; i++) {
+    await click(p, 'Fill sample data')
+    await expect(p.getByText('Draft saved locally')).toBeVisible()
+    const reload = await p.reload()
+    expect(reload?.status()).toBe(200)
+    await click(p, 'Restore draft')
+    await expect(p.getByLabel('Full name')).toHaveValue('')
+    await expect(p.getByLabel('Email')).toHaveValue('')
+    await p.getByLabel('Full name').fill('Riya')
+    await p.getByLabel('Email').fill('a@example.com')
+    await p.getByLabel('Location').fill('Pune')
+    await click(p, 'Continue')
+    await expect(p.getByLabel('University')).toHaveValue('Example University')
+    await click(p, 'Back')
+  }
+  await click(p, 'Discard draft')
+})
+test('mobile layout, keyboard and validation', async ({ page: p }) => {
+  await p.setViewportSize({ width: 375, height: 810 })
+  for (const url of ['/', '/lab', '/diagnostics', '/docs', '/apply']) {
+    await p.goto(url)
+    await expect(p.locator('h1')).toBeVisible()
+    expect(await p.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(375)
+  }
+  await click(p, 'Continue')
+  await expect(p.getByRole('alert')).toBeVisible()
+  await p.keyboard.press('Tab')
+  await expect(p.getByText('Fill sample data')).toBeFocused()
+})
