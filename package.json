@@ -1,0 +1,52 @@
+{
+  "name": "submitsafe",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc",
+    "lint": "prettier --check src api tests",
+    "start": "node --env-file-if-exists=.env --import tsx src/local.ts",
+    "migrate": "node --env-file-if-exists=.env --import tsx src/migrate.ts",
+    "test": "vitest run tests/unit.test.ts",
+    "test:integration": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run tests/db.test.ts",
+    "test:e2e": "playwright test",
+    "benchmark": "node --env-file-if-exists=.env --import tsx tests/benchmark.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/rate-limit": "^11.3.1",
+    "@fastify/static": "^11.0.0",
+    "@fontsource-variable/geist": "^6.0.1",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@radix-ui/react-tabs": "^1.2.8",
+    "@tailwindcss/vite": "^4.3.5",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.10",
+    "lucide-react": "^1.96.0",
+    "motion": "^15.0.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.94.0",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
+  },
+  "private": true
+}

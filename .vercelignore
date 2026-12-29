@@ -1,0 +1,10 @@
+.pg*
+.env*
+local/
+test-results/
+*.webm
+*.mp4
+*.png
+*.zip
+*.pdf
+playwright-report/
