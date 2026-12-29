@@ -34,7 +34,7 @@ it('does not accept unknown faults', () =>
   expect(config.safeParse({ scenario: 'other' }).success).toBe(false))
 it('retains key across network failures', async () => {
   const fn = vi.fn(async (...args: any[]) => {
-    if (args[0] === '/api/health') return { ok: true }
+    if (args[0] === '/api/session') return { ok: true }
     throw Error('offline')
   })
   vi.stubGlobal('fetch', fn)

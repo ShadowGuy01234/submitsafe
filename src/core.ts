@@ -1,4 +1,5 @@
-import { schema, type FormData, type Receipt } from './shared'
+import { createSubmitSafe } from './client'
+import { schema, type FormData } from './shared'
 import { z } from 'zod'
 export const fields = [
   ['name', 'email', 'location'],
@@ -64,29 +65,12 @@ export const storage = (op: 'read' | 'save' | 'delete', v?: Draft) =>
   })
 export function createSubmission(key: string) {
   return {
+    ...createSubmitSafe<FormData>({
+      key,
+      endpoint: '/api/submissions',
+      sessionEndpoint: '/api/session',
+    }),
     saveDraft: (data: Partial<FormData>, pending = false) =>
       storage('save', pack(key, pending, data)),
-    async submit(data: FormData, interrupt = false): Promise<Receipt | 'conflict' | 'invalid'> {
-      const session = await fetch('/api/health', { signal: AbortSignal.timeout(12000) })
-      if (!session.ok) throw Error('No session')
-      const r = await fetch('/api/submissions', {
-        method: 'POST',
-        body: JSON.stringify({ key, data }),
-        headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(12000),
-      })
-      if (r.status === 409) return 'conflict'
-      if (r.status === 422) return 'invalid'
-      if (!r.ok || interrupt) throw Error('Unconfirmed')
-      return r.json()
-    },
-    async reconcile(): Promise<Receipt | undefined> {
-      const r = await fetch('/api/submissions/' + key + '/status', {
-        signal: AbortSignal.timeout(10000),
-      })
-      if (r.status === 404) return
-      if (!r.ok) throw Error('Unavailable')
-      return r.json()
-    },
   }
 }

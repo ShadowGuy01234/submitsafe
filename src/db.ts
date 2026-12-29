@@ -2,7 +2,7 @@ import pg from 'pg'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { sql } from 'drizzle-orm'
 import { createHash } from 'node:crypto'
-import type { FormData, Receipt } from './shared.js'
+import type { Receipt } from './shared.js'
 if (!process.env.DATABASE_URL) throw Error('Set DATABASE_URL')
 export const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
@@ -19,7 +19,12 @@ export async function lookup(owner: string, key: string): Promise<Receipt | unde
     )
   ).rows[0]
 }
-export async function submit(owner: string, key: string, data: FormData, rollback = false) {
+export async function submit(
+  owner: string,
+  key: string,
+  data: Record<string, string>,
+  rollback = false,
+) {
   const hash = createHash('sha256')
     .update(JSON.stringify(data, Object.keys(data).sort()))
     .digest('hex')

@@ -10,14 +10,16 @@ import {
   FileCheck2,
 } from 'lucide-react'
 import { Lab, Diagnostics } from './lab'
+import { Support } from './support'
 import { Apply } from './apply'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/geist'
 import './style.css'
+import './review.css'
 import metrics from './metrics.json'
 const repo = 'https://github.com/ShadowGuy01234/submitsafe'
 const nav = ['Overview', 'Failure lab', 'Application', 'Diagnostics', 'Docs']
-const paths = ['/', '/lab', '/apply', '/diagnostics', '/docs']
+const paths = ['/', '/lab', '/apply', '/diagnostics', '/docs', '/support']
 const page = Math.max(0, paths.indexOf(location.pathname))
 function Drawing({ phase }: { phase: string }) {
   return (
@@ -203,6 +205,19 @@ function Docs() {
         answers 409 and invalid fields 422. Use GET /api/submissions/:key/status to confirm. A
         missing receipt can mean a write is still in flight. Retry only with the same key.
       </p>
+      <a href="/support">
+        Try the independent support form <ArrowRight />
+      </a>
+      <h3>Wire-level checks</h3>
+      <p>
+        A local proxy closed 25 replies after commit and 10 connections before forwarding. Each case
+        ended with one row. Across 200 alternating pairs the local median was 1.174 ms for an
+        unprotected insert and 1.202 ms for a protected write. These measurements exclude browser
+        and network time.
+      </p>
+      <a href={repo + '/blob/main/evidence.json'}>
+        Inspect raw observations <ArrowUpRight />
+      </a>
       <h3>Local test results</h3>
       <p>
         Median and 95th percentile in milliseconds per group, on local PostgreSQL. Lost measures a
@@ -230,6 +245,7 @@ function Docs() {
   )
 }
 function App() {
+  const [menu, toggle] = useState(false)
   return (
     <>
       <header>
@@ -238,7 +254,10 @@ function App() {
             <ShieldCheck />
             SubmitSafe
           </a>
-          <nav>
+          <button className="mobileOnly" aria-expanded={menu} onClick={() => toggle(!menu)}>
+            {menu ? 'Close' : 'Menu'}
+          </button>
+          <nav className={menu ? 'expanded' : ''}>
             {nav.map((v, i) => (
               <a href={paths[i]} key={i} aria-current={page === i ? 'page' : undefined}>
                 {v}
@@ -259,9 +278,14 @@ function App() {
               <div className="eyebrow">SubmitSafe / 0{page}</div>
               <h1>
                 {
-                  ['', 'Failure lab', 'Sample application', 'Diagnostics', 'Engineering notes'][
-                    page
-                  ]
+                  [
+                    '',
+                    'Failure lab',
+                    'Sample application',
+                    'Diagnostics',
+                    'Engineering notes',
+                    'Support demo',
+                  ][page]
                 }
               </h1>
               <p>
@@ -272,11 +296,12 @@ function App() {
                     'Try draft recovery with fictional answers.',
                     'Inspect the latest 50 experiments in this browser session.',
                     'The contract, tradeoffs and evidence behind the demo.',
+                    'Try the same retry policy on a different payload.',
                   ][page]
                 }
               </p>
             </div>
-            {[null, <Lab />, <Apply />, <Diagnostics />, <Docs />][page]}
+            {[null, <Lab />, <Apply />, <Diagnostics />, <Docs />, <Support />][page]}
           </>
         )}
       </main>

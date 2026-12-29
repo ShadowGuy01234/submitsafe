@@ -20,7 +20,15 @@ export function Apply() {
   const { register, getValues, reset, watch } = useForm<FormData>({ defaultValues: {} })
   const [key, setKey] = useState<string>(crypto.randomUUID()),
     [step, go] = useState(0),
-    [status, set] = useState('Loading'),
+    [status, set] = useState<
+      | 'Loading'
+      | 'Editing'
+      | 'Submitting'
+      | 'Checking receipt'
+      | 'Unconfirmed'
+      | 'Receipt recovered'
+      | 'Application received'
+    >('Loading'),
     [note, tell] = useState(''),
     [draft, offer] = useState<Draft>(),
     [receipt, confirm] = useState<Receipt>(),
@@ -203,7 +211,7 @@ export function Apply() {
       }
       await done(r)
     } catch {
-      set('Unconfirmed')
+      set('Checking receipt')
       await new Promise((r) => setTimeout(r, 800))
       await recover(key)
     } finally {
@@ -225,6 +233,7 @@ export function Apply() {
             <Download />
             Download receipt
           </button>
+          <button onClick={() => window.print()}>Print receipt</button>
           <button onClick={discard}>New application</button>
         </div>
       </article>

@@ -42,6 +42,35 @@ export function makeApp() {
       .code(status)
       .send({ error: status === 429 ? 'Slow down and retry in a minute' : 'Request unavailable' })
   })
+  app.get('/api/session', async () => ({ ready: true }))
+  app.post('/api/support', async (req, res) => {
+    const input = z
+      .object({
+        key: z.uuid(),
+        data: z.object({ message: z.string().trim().min(5).max(400) }).strict(),
+      })
+      .strict()
+      .safeParse(req.body)
+    if (!input.success) return res.code(422).send({})
+    const result = await submit(req.owner, input.data.key, input.data.data)
+    return res.code(result.code).send(result.body)
+  })
+  app.get<{ Params: { key: string } }>('/api/support/:key/status', async (req, res) => {
+    const row =
+      z.uuid().safeParse(req.params.key).success && (await lookup(req.owner, req.params.key))
+    return row || res.code(404).send({})
+  })
+  app.get<{ Params: { id: string } }>('/api/experiments/:id/proof', async (req, res) => {
+    const { id } = req.params
+    if (!z.uuid().safeParse(id).success) return res.code(404).send({})
+    const data = await pool.query(
+      `select array(select left(r.id::text,8) from reference_submissions r where r.run_id=e.id) as standard,
+    array(select left(s.id::text,8) from submissions s where s.owner_id=e.owner_id and s.submission_key=e.id) as safe
+    from experiments e where e.id=$1 and e.owner_id=$2`,
+      [id, req.owner],
+    )
+    return data.rows[0] || res.code(404).send({})
+  })
   app.get('/api/health', async () => {
     await pool.query('select 1')
     return { ok: true }

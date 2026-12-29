@@ -1,3 +1,4 @@
+import { Proof, Sequence } from './proof'
 import { useState, useEffect } from 'react'
 import {
   ArrowRight,
@@ -70,20 +71,7 @@ function Report({ run }: { run: Run }) {
   ].join('\n\n')
   return (
     <div>
-      <div className="duo">
-        {Object.entries(run.outcome).map(([k, v]) => (
-          <div className={k === 'safe' ? 'result safe' : 'result'} key={k}>
-            <div className="spread">
-              <b>{k === 'safe' ? 'SubmitSafe' : 'Standard'}</b>
-              {v.records > 1 ? <AlertTriangle /> : <Activity />}
-            </div>
-            <h3>{v.status}</h3>
-            <p>
-              {v.records} stored · {v.requests} operations · {v.ms} ms
-            </p>
-          </div>
-        ))}
-      </div>
+      <Proof run={run} />
       <div className="spread">
         <h3>Event timeline</h3>
         <code>{run.id.slice(0, 8)}</code>
@@ -254,7 +242,22 @@ export function Lab({
               ))}
             </select>
           ) : (
-            <h2>{scenarios[c.scenario]}</h2>
+            <>
+              <h2 className="wideOnly">{scenarios[c.scenario]}</h2>
+              <select
+                className="mobileOnly"
+                disabled={busy}
+                aria-label="Choose scenario"
+                value={c.scenario}
+                onChange={(e) => update({ scenario: e.target.value as Scenario })}
+              >
+                {choices.map(([value, title]) => (
+                  <option key={value} value={value}>
+                    {title}
+                  </option>
+                ))}
+              </select>
+            </>
           )}
           <button className="primary" disabled={busy} onClick={() => execute()}>
             {busy ? <LoaderCircle className="animate-spin" /> : <Play fill="currentColor" />}
@@ -300,7 +303,12 @@ export function Lab({
             </div>
           </div>
         )}
-        {busy && <Timeline events={events} />}
+        {busy && (
+          <>
+            <Sequence events={events} />
+            <Timeline events={events} />
+          </>
+        )}
         {run && (
           <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}>
             <Report run={run} />

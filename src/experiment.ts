@@ -6,8 +6,12 @@ export async function experiment(owner: string, c: Config, send: (row: EventRow)
   const id = randomUUID(),
     start = performance.now(),
     events: EventRow[] = []
-  const log = (source: string, label: string) => {
+  const log = async (source: string, label: string) => {
     const event = { source, label, elapsed_ms: Math.round(performance.now() - start) }
+    await pool.query(
+      'insert into diagnostic_events(run_id,source,label,elapsed_ms) values($1,$2,$3,$4)',
+      [id, source, label, event.elapsed_ms],
+    )
     events.push(event)
     send(event)
   }
@@ -43,9 +47,9 @@ export async function experiment(owner: string, c: Config, send: (row: EventRow)
       return 201
     }
     const n = s === 'double' ? 2 : s === 'concurrent' ? c.count : 1
-    log(source, n > 1 ? 'Dispatching ' + n + ' writes' : 'Starting submission')
+    await log(source, n > 1 ? 'Dispatching ' + n + ' writes' : 'Starting submission')
     if (s === 'offline' || s === 'refresh') {
-      log(
+      await log(
         source,
         s === 'offline' ? 'Network unavailable (modelled)' : 'Client restarted (modelled)',
       )
@@ -55,7 +59,7 @@ export async function experiment(owner: string, c: Config, send: (row: EventRow)
         if (c.auto) {
           await write()
           status = 'Recovered'
-          log(source, 'Submitted after simulated return')
+          await log(source, 'Submitted after simulated return')
         }
       }
     } else if (s === 'rollback') {
@@ -64,7 +68,7 @@ export async function experiment(owner: string, c: Config, send: (row: EventRow)
       } catch (e) {
         if (!(e instanceof Error && e.message === 'Injected rollback')) throw e
       }
-      log(source, 'Transaction rolled back')
+      await log(source, 'Transaction rolled back')
       status = 'Rolled back'
       if (safe && c.auto) {
         await write()
@@ -72,14 +76,14 @@ export async function experiment(owner: string, c: Config, send: (row: EventRow)
       }
     } else {
       if (s === 'slow') {
-        log(source, 'Delaying ' + c.delay + ' ms')
+        await log(source, 'Delaying ' + c.delay + ' ms')
         await pause(c.delay)
       }
       const codes = await Promise.all(Array.from({ length: n }, () => write()))
       const writes = codes.filter((x) => x === 201).length
-      log(source, writes === 1 ? '1 new record committed' : writes + ' new records committed')
+      await log(source, writes === 1 ? '1 new record committed' : writes + ' new records committed')
       if (s === 'lost') {
-        log(source, 'Acknowledgement withheld after commit')
+        await log(source, 'Acknowledgement withheld after commit')
         status = 'Uncertain'
         await pause(c.delay)
         if (c.auto) {
@@ -87,11 +91,11 @@ export async function experiment(owner: string, c: Config, send: (row: EventRow)
             requests++
             const receipt = await lookup(owner, id)
             if (!receipt) throw Error('Missing receipt')
-            log(source, 'Original receipt found by key')
+            await log(source, 'Original receipt found by key')
             status = 'Recovered'
           } else {
             for (let i = 0; i < c.retries; i++) await write()
-            log(source, 'Retried without a key')
+            await log(source, 'Retried without a key')
             status = 'Retried'
           }
         }
@@ -99,7 +103,7 @@ export async function experiment(owner: string, c: Config, send: (row: EventRow)
       if (s === 'changed') {
         const code = await write(false, true)
         status = code === 409 ? 'Conflict blocked' : 'Accepted change'
-        log(source, 'Changed payload returned ' + code)
+        await log(source, 'Changed payload returned ' + code)
       }
     }
     const records = Number(
@@ -114,15 +118,11 @@ export async function experiment(owner: string, c: Config, send: (row: EventRow)
     )
     if (records > 1) status = 'Duplicates'
     if (safe && n > 1 && records === 1) status = 'Protected'
-    log(source, 'Verified ' + records + ' stored')
+    await log(source, 'Verified ' + records + ' stored')
     return { records, status, requests, ms: Math.round(performance.now() - begin) }
   }
   const [standard, safe] = await Promise.all([run(false), run(true)])
   const outcome = { standard, safe }
-  await pool.query(
-    'insert into diagnostic_events(run_id,source,label,elapsed_ms) select $1,source,label,elapsed_ms from jsonb_to_recordset($2::jsonb) as x(source text,label text,elapsed_ms integer)',
-    [id, JSON.stringify(events)],
-  )
   await pool.query('update experiments set outcome=$2 where id=$1', [id, outcome])
   return { id, scenario: s, config: c, outcome, events, created_at: new Date().toISOString() }
 }

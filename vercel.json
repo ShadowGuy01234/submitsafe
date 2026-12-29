@@ -2,6 +2,6 @@
   "framework": "vite",
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
-    { "source": "/(apply|lab|docs|diagnostics)", "destination": "/index.html" }
+    { "source": "/(apply|lab|docs|diagnostics|support)", "destination": "/index.html" }
   ]
 }

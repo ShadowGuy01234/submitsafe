@@ -1,0 +1,168 @@
+.mobileOnly {
+  display: none;
+}
+.countGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 20px 0 12px;
+}
+.countGrid > div {
+  padding: 20px;
+  background: #f4f6f3;
+  border-radius: 14px;
+}
+.countGrid > div:last-child {
+  background: #e4f8ef;
+  color: #006448;
+}
+.countGrid strong {
+  font: 800 48px 'Manrope Variable';
+  letter-spacing: -2px;
+}
+.countGrid h3 {
+  font-size: 18px;
+  margin: 6px 0;
+}
+.explain {
+  font-weight: 500;
+  color: #006448;
+}
+details {
+  padding: 12px 0;
+  border-bottom: 1px solid #dce7de;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+details code {
+  display: block;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.sequence {
+  padding: 16px 8px;
+  margin-top: 12px;
+  background: #f7faf8;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.lanes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  font-weight: 650;
+}
+.signal {
+  position: relative;
+  min-height: 50px;
+  margin: 0 16.666%;
+  border-inline: 1px dashed #96b5a4;
+  background: linear-gradient(
+    to right,
+    transparent calc(50% - 0.5px),
+    #96b5a4 50%,
+    transparent calc(50% + 0.5px)
+  );
+  padding-top: 7px;
+}
+.signal div {
+  width: 50%;
+  height: 20px;
+  line-height: 20px;
+  text-align: right;
+  color: var(--green);
+  background: linear-gradient(currentColor, currentColor) center/100% 2px no-repeat;
+}
+.signal .right {
+  margin-left: 50%;
+}
+.signal .reverse {
+  text-align: left;
+}
+.signal span {
+  display: block;
+  text-align: center;
+  background: #f7faf8;
+  font:
+    12px/1.5 Consolas,
+    monospace;
+  color: #324c41;
+}
+.signal.lost div {
+  color: #ac4a17;
+  font-weight: bold;
+  font-size: 20px;
+}
+@media (max-width: 760px) {
+  header > div {
+    padding-bottom: 12px;
+  }
+  header .git {
+    display: none;
+  }
+  header nav {
+    display: none;
+  }
+  header nav.expanded {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    height: auto;
+    padding: 14px 0;
+    overflow: visible;
+  }
+  header nav.expanded a {
+    padding: 9px;
+  }
+  .mobileOnly {
+    display: flex;
+  }
+  .wideOnly,
+  .full aside {
+    display: none;
+  }
+  .labtitle select.mobileOnly {
+    display: block;
+    font-size: 19px;
+    width: 100%;
+  }
+  .intro {
+    padding: 20px 0 6px;
+  }
+  .intro p {
+    font-size: 15px;
+  }
+  .labtitle {
+    margin-top: 15px;
+    gap: 12px;
+  }
+  .lab .box {
+    padding: 16px;
+  }
+  .lab .box > p {
+    font-size: 14px;
+  }
+  .countGrid {
+    gap: 7px;
+  }
+  .countGrid > div {
+    padding: 12px 8px;
+    font-size: 14px;
+  }
+  .countGrid strong {
+    font-size: 34px;
+  }
+  .countGrid h3 {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .countGrid small {
+    font-size: 11px;
+  }
+  .history button {
+    overflow-wrap: anywhere;
+  }
+}
