@@ -87,13 +87,25 @@ export function Apply() {
   }, [])
   useEffect(() => {
     if (status !== 'Editing' || draft) return
-    const sub = watch((values) => {
+    let active = true
+    const sub = watch((values, change) => {
+      // reset() has no input name. Only persist user edits to approved fields.
+      if (!change.name || !['university', 'year', 'skill', 'answer'].includes(change.name)) return
+      if (![values.university, values.year, values.skill, values.answer].some(Boolean)) {
+        storage('delete')
+          .then(() => active && tell(''))
+          .catch(() => tell('Storage unavailable'))
+        return
+      }
       client
         .saveDraft(values)
-        .then(() => tell('Draft saved locally'))
+        .then(() => active && tell('Draft saved locally'))
         .catch(() => tell('Draft could not be saved'))
     })
-    return () => sub.unsubscribe()
+    return () => {
+      active = false
+      sub.unsubscribe()
+    }
   }, [key, status, draft])
   useEffect(() => {
     if (status !== 'Unconfirmed') return
@@ -113,7 +125,12 @@ export function Apply() {
     try {
       sessionStorage.removeItem('receipt')
     } catch {}
-    await storage('delete').catch(() => tell('Storage unavailable'))
+    try {
+      await storage('delete')
+    } catch {
+      show('Unable to discard. Check browser storage and retry.')
+      return
+    }
     reset({
       name: '',
       email: '',
