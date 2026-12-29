@@ -8,3 +8,7 @@ test-results/
 *.zip
 *.pdf
 playwright-report/
+
+*.log
+node_modules/
+dist/
